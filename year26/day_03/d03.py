@@ -1,77 +1,5 @@
-from bitboard import BitboardNxN
 
-
-
-
-def count_bits(bb: int) -> int:
-    """Counts the number of set bits in the bitboard."""
-    count = 0
-    while bb:
-        bb &= bb - 1  # Clear the least significant bit set
-        count += 1
-    return count
-
-
-def print_board(bb: int, board_n:int = 5) -> None:
-    grid = BitboardNxN(board_n)
-    print(grid.format_board(bb))
-
-# make a square board starting at (0,0) and ending at (N,N)
-def make_square_board(N: int, board_n:int = 5) -> int:
-    sq_ons = [(0,0), (0,N-1), (N-1,0), (N-1,N-1)]
-    bb = 0
-    grid = BitboardNxN(board_n)
-    for row, col in sq_ons:
-        bb = grid.set_bit(bb, row, col)
-    return bb
-
-
-def find_overlaps(bb_sq: int, bb_std: int, board_n:int = 5):
-    grid = BitboardNxN(board_n)
-    N_HITS = 0
-    for r in range(board_n):
-        for c in range(board_n):
-            # shift east and compare with bb_std
-            bb_shift = bb_sq
-
-            bb_shift = grid.shift_dir_n(bb_shift, 'N', r)
-            bb_shift = grid.shift_dir_n(bb_shift, 'E', c)
-
-            # print(f"shifted board = ")
-            # print_board(bb_shift, board_n)
-
-            bb_cmp = bb_shift & bb_std
-            N = count_bits(bb_cmp)
-            if N == 4:
-                #print(f"All 4 squares overlap after N,E shifts = {r}, {c}")
-                #print(f"------------------------------")
-                #print_board(bb_cmp, board_n)
-                print(f".",end='')
-                N_HITS += 1
-
-    return N_HITS
-
-
-def make_from_strs(strs: list[str]) -> int:
-    '''
-    make board with the following pattern:
-    0 4 #.###
-    1 3 .##.#
-    2 2 ##.##
-    3 1 .#.#.
-    4 0 .##.#
-    '''
-    bb = 0
-    N = len(strs[0])
-    grid = BitboardNxN(N)
-    print(f"N = {N}")
-    
-    for i, line in enumerate(strs):
-        row = N - i - 1
-        for col, char in enumerate(line):
-            if char == '#':
-                bb = grid.set_bit(bb, row, col)
-    return bb
+import time
 
 
 fname = 'grid.txt'
@@ -81,23 +9,55 @@ with open(fname, 'r') as f:
 
 b_strs = [L.rstrip() for L in lines]
 
-NN = len(b_strs[0])
-grid = BitboardNxN(NN)
-bb_std = make_from_strs(b_strs)
+start = time.perf_counter()
+# create set from # chars
+N = len(b_strs[0])
+tree_set = set()
+for i, line in enumerate(b_strs):
+    row = N - i - 1
+    for col, char in enumerate(line):
+        if char == '#':
+            tree_set.add((row,col))
 
-brep = grid.format_board(bb_std)
-print(f" bb_std = ")
-print(brep)
+SQ_COUNT = 0
+ROT_COUNT = 0
+for p_0 in tree_set:
+    for p_1 in tree_set:
+        p_0_r,p_0_c = p_0
+        p_1_r,p_1_c = p_1
+        # assume p_0 is bot_left point
+        # assume p_1 is bot_right point
+        is_valid_base_leg = (p_1_r == p_0_r) and (p_1_c > p_0_c)
+        is_valid_rot_leg  = (p_1_c > p_0_c) and (p_1_r < p_0_r)
+        if is_valid_base_leg:
+            # build required p2, p3 square end points
+            ds = p_1_c - p_0_c # leg length
+            p_2_c = p_1_c
+            p_2_r = p_1_r + ds
+            p_3_c = p_0_c
+            p_3_r = p_2_r
+            is_valid_p2 = (p_2_r,p_2_c) in tree_set
+            is_valid_p3 = (p_3_r,p_3_c) in tree_set
+            if is_valid_p2 and is_valid_p3:
+                SQ_COUNT += 1
+        elif is_valid_rot_leg:
+            # build required p2, p3 square end points
+            dc = abs(p_1_c - p_0_c)
+            dr = abs(p_1_r - p_0_r)
+            p_2_c = p_1_c + dr
+            p_2_r = p_1_r + dc
+            p_3_c = p_0_c + dr
+            p_3_r = p_0_r + dc
+            is_valid_p2 = (p_2_r,p_2_c) in tree_set
+            is_valid_p3 = (p_3_r,p_3_c) in tree_set
+            if is_valid_p2 and is_valid_p3:
+                ROT_COUNT += 1
+            
 
-N_TOTAL = 0
+TOTAL_COUNT = SQ_COUNT + ROT_COUNT
 
-for i in range(NN+1):
-    if i <2:
-        continue
-    bb_sq_i = make_square_board(i, NN)
-    #print(f" sq_{i}\NN"+grid.format_board(bb_sq_i))
-    N_SUBHITS = find_overlaps(bb_sq_i, bb_std, NN)
-    print(f"\ni = {i}: hits = {N_SUBHITS}\n")
-    N_TOTAL += N_SUBHITS
-
-print(f"Total number of hits = {N_TOTAL}")
+elapsed = time.perf_counter() - start
+print(f"std squares: {SQ_COUNT}")
+print(f"rot squares: {ROT_COUNT}")
+print(f"tot squares: {TOTAL_COUNT}")
+print(f"Elapsed: {elapsed* 1000:.3f} ms")
