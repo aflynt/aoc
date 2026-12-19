@@ -21,17 +21,48 @@ print_grid(G)
 LS = get_loop_status(G, nchars)
 print(f"LoopStatus: {LS.name}")
 
-# while LS != LoopStatus.GOOD:
+while LS != LoopStatus.GOOD:
 
-#     # try to add a pipe
-#     # get next dot_rc
-#     dot_rc = get_next_dot_rc(G)
-#     print(f"next dot_rc = {dot_rc}")
+    # try to add a pipe
+    # get next dot_rc
+    dot_rc = get_next_dot_rc(G)
+    r,c = dot_rc
+    assert r >= 0, "bad r,c"
+    print(f"next dot_rc = {dot_rc}")
 
-#     # get dot_options
+    # get dot_options
+    options = get_dot_options(G, dot_rc)
+    print(f"options = {options}")
+
+    opt_stats = []
+
+    for opt in options:
+        new_G = copy_grid(G)
+
+        # apply option char at this .
+        new_G[r][c] = opt
+        new_G = go_solve(new_G)
+        print_grid(new_G)
+        new_LS = get_loop_status(new_G, nchars)
+        opt_stats.append(new_LS)
+
+    good_ops = []
+    for opt,stat in zip(options,opt_stats):
+        if stat == LoopStatus.GOOD:
+            good_ops.append(opt)
+        elif stat == LoopStatus.NONE:
+            good_ops.append(opt)
+        
+    print(f"good_options = {good_ops}")
+    # pick_char = input("pick char")
+    # G[r][c] = pick_char
+    assert len(good_ops) == 1, "good ops needs to be 1"
+    good_char = good_ops[0]
+    G[r][c] = good_char
+    G = go_solve(G)
+    print_grid(G)
+    LS = get_loop_status(G, nchars)
 
 
-
-
-# total = calc_print_cost(G)
-# print(f"total = {total}")
+total = calc_print_cost(G)
+print(f"total = {total}")

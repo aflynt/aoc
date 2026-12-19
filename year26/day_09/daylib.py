@@ -57,6 +57,18 @@ def load_grid(fname:str) ->list[list[str]]:
     G = [[c for c in line] for line in lines]
     return G
 
+def copy_grid(G):
+
+    GG = []
+
+    for r in range(len(G)):
+        rchars = []
+        for c in range(len(G[0])):
+            char = G[r][c]
+            rchars.append(char)
+        GG.append(rchars)
+    return GG
+
 
 
 def count_Glen(G):
@@ -77,10 +89,10 @@ def get_loop_status(G,nchars:int):
             is_loop,lv = find_loop_from_here(G, (r,c))
             if is_loop and lv != nchars:
                 LS = LoopStatus.BAD
-                break
+                return LS
             elif is_loop and lv == nchars:
                 LS = LoopStatus.GOOD
-                break
+                return LS
     return LS
 
 def print_grid(G):
@@ -175,57 +187,12 @@ def fill_chars(G:list[list[str]]):
 
     for c in range(nc):
         for r in range(nr):
-            r_N = r - 1
-            r_S = r + 1
-            c_E = c + 1
-            c_W = c - 1
-            char_E = '#' if c_E >= nc else G[r][c_E]
-            char_W = '#' if c_W < 0  else G[r][c_W]
-            char_N = '#' if r_N < 0  else G[r_N][ c]
-            char_S = '#' if r_S >= nr else G[r_S][ c]
-            char_i = G[r][c]
-            # char_b = "  "
-            # print(f"  : {c_W:2d} {c:2d} {c_E:2d}")
-            # print(f"{r_N:2d}:  {char_b:2s} {char_N:2s} {char_b:2s}")
-            # print(f"{r  :2d}:  {char_W:2s} {char_i:2s} {char_E:2s}")
-            # print(f"{r_S:2d}:  {char_b:2s} {char_S:2s} {char_b:2s}")
+            char_i, char_N, char_S, char_E, char_W = get_INSEW(G, (r,c))
             #all_chars = ['#', '.', '-', '|', 'F', '7', 'L', 'J']
-            # bound traces
-            N_bd = char_N in [     'F', '7', '|']
-            S_bd = char_S in [     'L', 'J', '|']
-            E_bd = char_E in [     '7', 'J', '-']
-            W_bd = char_W in [     'F', 'L', '-']
-            # blocked traces
-            N_ng = char_N in ['#', '-', 'L', 'J']
-            S_ng = char_S in ['#', '-', 'F', '7']
-            E_ng = char_E in ['#', '|', 'F', 'L']
-            W_ng = char_W in ['#', '|', '7', 'J']
             if char_i == '.':
-                # try to find a match
-                blkd2_7 = N_ng and E_ng
-                blkd2_J = E_ng and S_ng
-                blkd2_F = N_ng and W_ng
-                blkd2_L = S_ng and W_ng
-                blkd2_V = W_ng and E_ng
-                blkd2_H = N_ng and S_ng
-                bound_V = N_bd and S_bd
-                bound_H = E_bd and W_bd
-                bound_F = E_bd and S_bd
-                bound_L = E_bd and N_bd
-                bound_7 = W_bd and S_bd
-                bound_J = W_bd and N_bd
-                if   blkd2_7 or bound_7:
-                    mods.append((r,c,"7"))
-                elif blkd2_J or bound_J:
-                    mods.append((r,c,"J"))
-                elif blkd2_F or bound_F:
-                    mods.append((r,c,"F"))
-                elif blkd2_L or bound_L:
-                    mods.append((r,c,"L"))
-                elif blkd2_V or bound_V:
-                    mods.append((r,c,"|"))
-                elif blkd2_H or bound_H:
-                    mods.append((r,c,"-"))
+                opts = get_dot_options(G, (r,c))
+                if len(opts) == 1:
+                    mods.append((r,c,opts[0]))
 
     n_mods = len(mods)
     for mod in mods:
@@ -272,6 +239,74 @@ def get_next_dot_rc(G):
             char_i = G[r][c]
             if char_i == ".":
                 return (r,c)
+    return (-1,-1)
+
+def get_INSEW(G, rc, do_print=False):
+    r,c = rc
+    char_i = get_grid_char(G,   r,   c)
+    char_N = get_grid_char(G, r-1,   c)
+    char_S = get_grid_char(G, r+1,   c)
+    char_E = get_grid_char(G,   r, c+1)
+    char_W = get_grid_char(G,   r, c-1)
+    if do_print:
+        char_b = "  "
+        print(f"  : {c-1:2d} {c:2d} {c+1:2d}")
+        print(f"{r-1:2d}:  {char_b:2s} {char_N:2s} {char_b:2s}")
+        print(f"{r  :2d}:  {char_W:2s} {char_i:2s} {char_E:2s}")
+        print(f"{r+1:2d}:  {char_b:2s} {char_S:2s} {char_b:2s}")
+
+
+    return char_i, char_N, char_S, char_E, char_W
 
 def get_dot_options(G, dot_rc):
-    pass
+
+    _, char_N, char_S, char_E, char_W = get_INSEW(G, dot_rc, do_print=False)
+
+    #all_chars = ['#', '.', '-', '|', 'F', '7', 'L', 'J']
+    # blocked traces
+    N_ng = char_N in ['#', '-', 'L', 'J']
+    S_ng = char_S in ['#', '-', 'F', '7']
+    E_ng = char_E in ['#', '|', 'F', 'L']
+    W_ng = char_W in ['#', '|', '7', 'J']
+    # bound traces
+    N_bd = char_N in [     'F', '7', '|']
+    S_bd = char_S in [     'L', 'J', '|']
+    E_bd = char_E in [     '7', 'J', '-']
+    W_bd = char_W in [     'F', 'L', '-']
+
+    blkd2_7 = N_ng and E_ng
+    blkd2_J = E_ng and S_ng
+    blkd2_F = N_ng and W_ng
+    blkd2_L = S_ng and W_ng
+    blkd2_V = W_ng and E_ng
+    blkd2_H = N_ng and S_ng
+    bound_V = N_bd and S_bd
+    bound_H = E_bd and W_bd
+    bound_F = E_bd and S_bd
+    bound_L = E_bd and N_bd
+    bound_7 = W_bd and S_bd
+    bound_J = W_bd and N_bd
+
+    if   blkd2_7 or bound_7: return ["7"]
+    elif blkd2_J or bound_J: return ["J"]
+    elif blkd2_F or bound_F: return ["F"]
+    elif blkd2_L or bound_L: return ["L"]
+    elif blkd2_V or bound_V: return ["|"]
+    elif blkd2_H or bound_H: return ["-"]
+
+    # ok traces
+    N_ok = char_N in ['.', 'F', '7', '|']
+    S_ok = char_S in ['.', 'L', 'J', '|']
+    E_ok = char_E in ['.', '7', 'J', '-']
+    W_ok = char_W in ['.', 'F', 'L', '-']
+
+    options = []
+    if E_ok and S_ok and not W_bd and not N_bd: options.append('F')
+    if W_ok and S_ok and not N_bd and not E_bd: options.append('7')
+    if N_ok and E_ok and not W_bd and not S_bd: options.append('L')
+    if N_ok and W_ok and not S_bd and not E_bd: options.append('J')
+    if W_ok and E_ok and not N_bd and not S_bd: options.append('-')
+    if N_ok and S_ok and not W_bd and not E_bd: options.append('|')
+
+    return options
+
