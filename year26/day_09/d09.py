@@ -1,3 +1,11 @@
+from enum import Enum
+
+class Dir(Enum):
+    N = 0
+    S = 1
+    E = 2
+    W = 3
+    X = 4
 
 # # is an obstruction; no traces can pass through this tile.
 # . is a damaged trace. A trace clearly was supposed to be here, but you can't tell what shape it needs to be.
@@ -48,6 +56,80 @@ def print_grid(G):
             repl_cs.append(repl_c)
         cstr = ''.join(repl_cs)
         print(cstr)
+
+def get_grid_char(G,r,c):
+    nc = len(G[0])
+    nr = len(G)
+
+    char = '#'
+    if r < 0 or r >= nr:
+            return char
+    if c < 0 or c >= nc:
+            return char
+    return G[r][c]
+
+char_to_dirs = {
+     'F': [Dir.S, Dir.E],
+     '7': [Dir.S, Dir.W],
+     'J': [Dir.N, Dir.W],
+     'L': [Dir.N, Dir.E],
+     '-': [Dir.E, Dir.W],
+     '|': [Dir.N, Dir.S],
+     '#': [],
+     '.': []
+}
+
+def find_loop_from_here(G:list[list[str]], start_rc):
+
+    x_rc = start_rc
+    r,c = x_rc
+    x_char = get_grid_char(G,x_rc[0],x_rc[1])
+    x_dirs = char_to_dirs[x_char]
+    x_dir = x_dirs[0] if len(x_dirs) > 0 else None
+    is_loop = False
+    visited = []
+
+    # not even on a path, cant be a loop
+    if x_char in ['#', '.']:
+        return is_loop,len(visited)
+
+    while True:
+        # walk until we come back or dead-end
+        # look FWD or BK
+        # start walking by first dir
+        match x_dir:
+            case Dir.N: y_rc = (r-1,c)
+            case Dir.S: y_rc = (r+1,c)
+            case Dir.E: y_rc = (r,c+1)
+            case Dir.W: y_rc = (r,c-1)
+            case _: assert False, "not possible x_dir"
+        y_char = get_grid_char(G, y_rc[0],y_rc[1])
+        if y_rc in visited:
+            is_loop = True
+            break
+        visited.append(y_rc)
+        if y_char in ['#', '.']:
+            # we are blocked at the end
+            is_loop = False
+            break
+        # find nex dir
+        r,c = y_rc
+        match (y_char, x_dir):
+            case ('F', Dir.W): x_dir = Dir.S
+            case ('F', Dir.N): x_dir = Dir.E
+            case ('|', Dir.N): x_dir = Dir.N
+            case ('|', Dir.S): x_dir = Dir.S
+            case ('-', Dir.E): x_dir = Dir.E
+            case ('-', Dir.W): x_dir = Dir.W
+            case ('L', Dir.S): x_dir = Dir.E
+            case ('L', Dir.W): x_dir = Dir.N
+            case ('J', Dir.S): x_dir = Dir.W
+            case ('J', Dir.E): x_dir = Dir.N
+            case ('7', Dir.E): x_dir = Dir.S
+            case ('7', Dir.N): x_dir = Dir.W
+            case _: assert False, "not possible new x_dir"
+
+    return is_loop, len(visited)
 
 
 def fill_chars(G:list[list[str]]):
@@ -141,7 +223,8 @@ def calc_print_cost(G):
     return total
 
 
-fname = "in01.txt"
+#fname = "in01.txt"
+fname = "exs.txt"
 
 with open(fname, "r") as f:
     lines = f.readlines()
@@ -149,9 +232,29 @@ with open(fname, "r") as f:
 
 G = [[c for c in line] for line in lines]
 
-G,n_mods = fill_chars(G)
-while n_mods > 0:
+def go_solve(G):
     G,n_mods = fill_chars(G)
+    while n_mods > 0:
+        G,n_mods = fill_chars(G)
+    return G
+
+G = go_solve(G)
+
+nchars = 0
+for r in range(len(G)):
+    for c in range(len(G[0])):
+        char = G[r][c]
+        if char !='#':
+            nchars+=1
+
+for r in range(len(G)):
+    for c in range(len(G[0])):
+        is_loop,lv = find_loop_from_here(G, (r,c))
+        if is_loop and lv == nchars:
+            print(f"OK, is loop from rc = {r},{c}?: {is_loop}")
+        else:
+            print(f"NG, is loop from rc = {r},{c}?: {is_loop}")
+
 
 print_grid(G)
 total = calc_print_cost(G)
