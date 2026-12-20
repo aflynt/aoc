@@ -83,16 +83,19 @@ def count_Glen(G):
 
 def get_loop_status(G,nchars:int):
     LS = LoopStatus.NONE
+    check_rcs = set()
 
     for r in range(len(G)):
         for c in range(len(G[0])):
-            is_loop,lv = find_loop_from_here(G, (r,c))
-            if is_loop and lv != nchars:
-                LS = LoopStatus.BAD
-                return LS
-            elif is_loop and lv == nchars:
-                LS = LoopStatus.GOOD
-                return LS
+            if (r,c) not in check_rcs:
+                is_loop,lv,new_check_rcs = find_loop_from_here(G, (r,c), check_rcs)
+                check_rcs |= new_check_rcs
+                if is_loop and lv != nchars:
+                    LS = LoopStatus.BAD
+                    return LS
+                elif is_loop and lv == nchars:
+                    LS = LoopStatus.GOOD
+                    return LS
     return LS
 
 def print_grid(G):
@@ -127,7 +130,7 @@ def get_grid_char(G,r,c):
             return char
     return G[r][c]
 
-def find_loop_from_here(G:list[list[str]], start_rc):
+def find_loop_from_here(G:list[list[str]], start_rc, checked = set()):
 
     x_rc = start_rc
     r,c = x_rc
@@ -139,7 +142,7 @@ def find_loop_from_here(G:list[list[str]], start_rc):
 
     # not even on a path, cant be a loop
     if x_char in ['#', '.']:
-        return is_loop,len(visited)
+        return is_loop,len(visited),checked
 
     while True:
         # walk until we come back or dead-end
@@ -180,7 +183,9 @@ def find_loop_from_here(G:list[list[str]], start_rc):
                 break
                 #assert False, "not possible new x_dir"
 
-    return is_loop, len(visited)
+    checked |= set(visited)
+
+    return is_loop, len(visited), checked
 
 def fill_chars(G:list[list[str]]):
     nc = len(G[0])
