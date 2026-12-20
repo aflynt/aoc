@@ -1,9 +1,10 @@
 from daylib import *
 
 fnames = [
-    "in01.txt",
     "exs.txt",
     "ex01.txt",
+    "ex02.txt",
+    "in01.txt",
     ]
 
 G = load_grid(fnames[-1])
@@ -21,11 +22,13 @@ print_grid(G)
 LS = get_loop_status(G, nchars)
 print(f"LoopStatus: {LS.name}")
 
+pass_rcs = set()
+
 while LS != LoopStatus.GOOD:
 
     # try to add a pipe
     # get next dot_rc
-    dot_rc = get_next_dot_rc(G)
+    dot_rc = get_next_dot_rc(G, pass_rcs)
     r,c = dot_rc
     assert r >= 0, "bad r,c"
     print(f"next dot_rc = {dot_rc}")
@@ -42,7 +45,7 @@ while LS != LoopStatus.GOOD:
         # apply option char at this .
         new_G[r][c] = opt
         new_G = go_solve(new_G)
-        print_grid(new_G)
+        #print_grid(new_G)
         new_LS = get_loop_status(new_G, nchars)
         opt_stats.append(new_LS)
 
@@ -54,13 +57,14 @@ while LS != LoopStatus.GOOD:
             good_ops.append(opt)
         
     print(f"good_options = {good_ops}")
-    # pick_char = input("pick char")
-    # G[r][c] = pick_char
-    assert len(good_ops) == 1, "good ops needs to be 1"
-    good_char = good_ops[0]
-    G[r][c] = good_char
-    G = go_solve(G)
-    print_grid(G)
+    if len(good_ops) > 1:
+        res = get_INSEW(G, dot_rc, True)
+        pass_rcs.add((r,c))
+    elif len(good_ops) == 1:
+        good_char = good_ops[0]
+        G[r][c] = good_char
+        G = go_solve(G)
+        print_grid(G)
     LS = get_loop_status(G, nchars)
 
 

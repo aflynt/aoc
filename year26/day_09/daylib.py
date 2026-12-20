@@ -175,7 +175,10 @@ def find_loop_from_here(G:list[list[str]], start_rc):
             case ('J', Dir.E): x_dir = Dir.N
             case ('7', Dir.E): x_dir = Dir.S
             case ('7', Dir.N): x_dir = Dir.W
-            case _: assert False, "not possible new x_dir"
+            case _: 
+                is_loop = True
+                break
+                #assert False, "not possible new x_dir"
 
     return is_loop, len(visited)
 
@@ -230,14 +233,14 @@ def go_solve(G):
         G,n_mods = fill_chars(G)
     return G
 
-def get_next_dot_rc(G):
+def get_next_dot_rc(G, pass_rcs=set()):
     nc = len(G[0])
     nr = len(G)
 
     for r in range(nc):
         for c in range(nr):
             char_i = G[r][c]
-            if char_i == ".":
+            if char_i == "." and (r,c) not in pass_rcs:
                 return (r,c)
     return (-1,-1)
 
