@@ -119,6 +119,29 @@ def print_grid(G):
         cstr = ''.join(repl_cs)
         print(cstr)
 
+def convert_unicode_grid(G):
+    nc = len(G[0])
+    nr = len(G)
+
+    CG = []
+
+    for r in range(nr):
+        cs = [c for c in G[r]]
+        repl_cs = []
+        for c in cs:
+            repl_c = c
+            if   c == HF: repl_c = 'F'
+            elif c == H7: repl_c = '7'
+            elif c == HJ: repl_c = 'J'
+            elif c == HL: repl_c = 'L'
+            elif c == HH: repl_c = '-'
+            elif c == HV: repl_c = '|'
+            repl_cs.append(repl_c)
+        # cstr = ''.join(repl_cs)
+        # print(cstr)
+        CG.append(repl_cs)
+    return CG
+
 def get_grid_char(G,r,c):
     nc = len(G[0])
     nr = len(G)
